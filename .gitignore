@@ -1,5 +1,6 @@
 # Diretórios específicos do projeto
 .DDARayCast_opphantom
+MEMORY.md
 
 # Arquivos compilados de Java
 *.class
