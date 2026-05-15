@@ -1,0 +1,21 @@
+# Diretórios específicos do projeto
+.DDARayCast_opphantom
+
+# Arquivos compilados de Java
+*.class
+*.jar
+*.war
+*.ear
+
+# Diretórios de IDEs (opcional, mas recomendado)
+.idea/
+.vscode/
+*.iml
+*.project
+*.classpath
+.settings/
+
+# Arquivos de log e temporários
+*.log
+tmp/
+temp/
