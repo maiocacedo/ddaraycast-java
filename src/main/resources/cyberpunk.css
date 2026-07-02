@@ -1,0 +1,104 @@
+/* src/main/resources/cyberpunk.css */
+.root {
+    -fx-font-family: 'Consolas', monospace;
+    -fx-background-color: #0a0a0f;
+}
+
+/* Sidebar styling */
+.sidebar {
+    -fx-background-color: #12121a;
+    -fx-border-color: #c5003c;
+    -fx-border-width: 0 2 0 0;
+    -fx-effect: dropshadow(three-pass-box, rgba(197, 0, 60, 0.4), 10, 0, 0, 0);
+}
+
+.sidebar-title {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #c5003c;
+    -fx-padding: 20 0 20 20;
+}
+
+.menu-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #e0e0e0;
+    -fx-font-size: 14px;
+    -fx-alignment: center-left;
+    -fx-padding: 10 20 10 20;
+    -fx-border-color: transparent;
+    -fx-border-width: 0 0 0 4;
+}
+
+.menu-button:hover {
+    -fx-background-color: #1a1a24;
+    -fx-text-fill: white;
+}
+
+.menu-button:selected, .menu-button.active {
+    -fx-background-color: rgba(197, 0, 60, 0.15);
+    -fx-text-fill: #c5003c;
+    -fx-border-color: #c5003c;
+    -fx-font-weight: bold;
+}
+
+/* Control Panel */
+.control-panel {
+    -fx-background-color: rgba(18, 18, 26, 0.85);
+    -fx-background-radius: 5;
+    -fx-border-color: #333344;
+    -fx-border-radius: 5;
+    -fx-padding: 15;
+}
+
+.control-label {
+    -fx-text-fill: #a0a0b0;
+    -fx-font-size: 12px;
+}
+
+.control-value {
+    -fx-text-fill: #c5003c;
+    -fx-font-weight: bold;
+}
+
+/* HUD Overlay */
+.hud-text {
+    -fx-text-fill: #c5003c;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(three-pass-box, #c5003c, 5, 0.5, 0, 0);
+}
+
+.hud-subtext {
+    -fx-text-fill: #808090;
+    -fx-font-size: 12px;
+}
+
+/* JavaFX Slider Styling overrides */
+.slider .track {
+    -fx-background-color: #333344;
+    -fx-background-radius: 0;
+}
+.slider .thumb {
+    -fx-background-color: #c5003c;
+    -fx-background-radius: 0;
+    -fx-border-color: #ffffff;
+    -fx-border-width: 1;
+}
+
+/* Buttons */
+.cyber-button {
+    -fx-background-color: transparent;
+    -fx-border-color: #c5003c;
+    -fx-border-width: 1;
+    -fx-text-fill: #c5003c;
+    -fx-font-weight: bold;
+    -fx-padding: 5 15 5 15;
+    -fx-background-radius: 0;
+    -fx-border-radius: 0;
+    -fx-cursor: hand;
+}
+
+.cyber-button:hover {
+    -fx-background-color: rgba(197, 0, 60, 0.2);
+    -fx-effect: dropshadow(three-pass-box, rgba(197, 0, 60, 0.6), 5, 0, 0, 0);
+}
