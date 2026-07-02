@@ -34,8 +34,11 @@ public class MainView extends StackPane {
 
     public void switchDemo(String demoName) {
         System.out.println("Switching to demo: " + demoName);
-        // We'll implement actual switching later via an App controller.
-        // For now, it just prints.
+        if ("Basic Raycast".equals(demoName)) {
+            setDemo(new com.ddaraycast.demos.BasicRaycastDemo());
+        } else if ("Stealth System".equals(demoName)) {
+            setDemo(new com.ddaraycast.demos.StealthDemo());
+        }
     }
 
     public void setDemo(Demo demo) {
