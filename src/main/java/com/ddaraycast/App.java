@@ -1,31 +1,49 @@
 package com.ddaraycast;
 
+import com.ddaraycast.core.GameLoop;
+import com.ddaraycast.demos.BasicRaycastDemo;
+import com.ddaraycast.ui.MainView;
 import javafx.application.Application;
 import javafx.scene.Scene;
-import javafx.scene.canvas.Canvas;
-import javafx.scene.canvas.GraphicsContext;
-import javafx.scene.layout.StackPane;
-import javafx.scene.paint.Color;
 import javafx.stage.Stage;
 
 public class App extends Application {
 
+    private GameLoop gameLoop;
+
     @Override
     public void start(Stage stage) {
-        Canvas canvas = new Canvas(800, 576);
-        GraphicsContext gc = canvas.getGraphicsContext2D();
-        gc.setFill(Color.web("#0a0a0f"));
-        gc.fillRect(0, 0, 800, 576);
-        gc.setFill(Color.web("#c5003c"));
-        gc.fillText("DDA RAYCAST — Setup OK", 320, 288);
+        MainView mainView = new MainView();
+        
+        // Start with Basic Raycast
+        BasicRaycastDemo demo = new BasicRaycastDemo();
+        mainView.setDemo(demo);
 
-        StackPane root = new StackPane(canvas);
-        root.setStyle("-fx-background-color: #0a0a0f;");
-        Scene scene = new Scene(root, 800, 576);
+        // Create the game loop
+        gameLoop = new GameLoop(deltaTime -> {
+            mainView.update(deltaTime);
+            mainView.render();
+        });
+
+        Scene scene = new Scene(mainView, 1280, 720);
+        
+        // Load Cyberpunk theme
+        String css = getClass().getResource("/cyberpunk.css").toExternalForm();
+        scene.getStylesheets().add(css);
 
         stage.setTitle("DDA RayCast Showcase");
         stage.setScene(scene);
         stage.show();
+
+        mainView.requestFocus(); // Important so Canvas receives KeyEvents
+        gameLoop.start();
+    }
+    
+    @Override
+    public void stop() {
+        if (gameLoop != null) {
+            gameLoop.stop();
+        }
     }
 
     public static void main(String[] args) {
