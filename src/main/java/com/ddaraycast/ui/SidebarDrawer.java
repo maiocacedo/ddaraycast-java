@@ -23,8 +23,7 @@ public class SidebarDrawer extends VBox {
             "Stealth System",
             "Field of View",
             "Lighting & Shadows",
-            "Map Editor",
-            "Settings"
+            "Map Editor"
         };
 
         for (String demo : demos) {

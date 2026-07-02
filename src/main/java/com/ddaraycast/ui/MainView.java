@@ -42,8 +42,6 @@ public class MainView extends HBox {
             setDemo(new com.ddaraycast.demos.LightingDemo());
         } else if ("Map Editor".equals(demoName)) {
             setDemo(new com.ddaraycast.demos.MapEditorDemo());
-        } else if ("Settings".equals(demoName)) {
-            setDemo(new com.ddaraycast.demos.SettingsDemo());
         }
         
         canvas.requestFocus();
