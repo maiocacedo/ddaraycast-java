@@ -40,6 +40,8 @@ public class MainView extends StackPane {
             setDemo(new com.ddaraycast.demos.StealthDemo());
         } else if ("Field of View".equals(demoName)) {
             setDemo(new com.ddaraycast.demos.FieldOfViewDemo());
+        } else if ("Lighting & Shadows".equals(demoName)) {
+            setDemo(new com.ddaraycast.demos.LightingDemo());
         }
     }
 
