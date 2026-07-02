@@ -42,6 +42,8 @@ public class MainView extends StackPane {
             setDemo(new com.ddaraycast.demos.FieldOfViewDemo());
         } else if ("Lighting & Shadows".equals(demoName)) {
             setDemo(new com.ddaraycast.demos.LightingDemo());
+        } else if ("Map Editor".equals(demoName)) {
+            setDemo(new com.ddaraycast.demos.MapEditorDemo());
         }
     }
 
