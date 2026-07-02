@@ -4,9 +4,11 @@ import com.ddaraycast.demos.Demo;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.input.KeyCode;
+import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
+import javafx.scene.layout.Priority;
 
-public class MainView extends StackPane {
+public class MainView extends HBox {
     private final Canvas canvas;
     private final GraphicsContext gc;
     private final SidebarDrawer sidebar;
@@ -19,22 +21,18 @@ public class MainView extends StackPane {
 
         sidebar = new SidebarDrawer(this::switchDemo);
         
-        // Align sidebar to left
-        StackPane.setAlignment(sidebar, javafx.geometry.Pos.CENTER_LEFT);
-
-        getChildren().addAll(canvas, sidebar);
-
-        // Toggle sidebar with ESC
-        setOnKeyPressed(e -> {
-            if (e.getCode() == KeyCode.ESCAPE) {
-                sidebar.toggle();
-            }
-        });
+        StackPane canvasContainer = new StackPane(canvas);
+        canvasContainer.setStyle("-fx-background-color: #0a0a0f;");
+        HBox.setHgrow(canvasContainer, Priority.ALWAYS);
+        
+        getChildren().addAll(sidebar, canvasContainer);
     }
 
     public void switchDemo(String demoName) {
         System.out.println("Switching to demo: " + demoName);
-        if ("Basic Raycast".equals(demoName)) {
+        if ("Tutorial".equals(demoName)) {
+            setDemo(new com.ddaraycast.demos.TutorialDemo());
+        } else if ("Basic Raycast".equals(demoName)) {
             setDemo(new com.ddaraycast.demos.BasicRaycastDemo());
         } else if ("Stealth System".equals(demoName)) {
             setDemo(new com.ddaraycast.demos.StealthDemo());
@@ -44,7 +42,11 @@ public class MainView extends StackPane {
             setDemo(new com.ddaraycast.demos.LightingDemo());
         } else if ("Map Editor".equals(demoName)) {
             setDemo(new com.ddaraycast.demos.MapEditorDemo());
+        } else if ("Settings".equals(demoName)) {
+            setDemo(new com.ddaraycast.demos.SettingsDemo());
         }
+        
+        canvas.requestFocus();
     }
 
     public void setDemo(Demo demo) {

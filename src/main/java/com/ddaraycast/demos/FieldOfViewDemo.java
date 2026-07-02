@@ -56,7 +56,11 @@ public class FieldOfViewDemo implements Demo {
         canvas.setOnKeyPressed(this::handleKeyPressed);
         canvas.setOnKeyReleased(this::handleKeyReleased);
         canvas.setOnMouseMoved(this::handleMouseMoved);
-        canvas.setOnMouseDragged(this::handleMouseMoved);
+        canvas.setOnMousePressed(this::handleMapEdit);
+        canvas.setOnMouseDragged(e -> {
+            handleMouseMoved(e);
+            handleMapEdit(e);
+        });
     }
 
     private void handleKeyPressed(KeyEvent e) { activeKeys.add(e.getCode()); }
@@ -106,12 +110,26 @@ public class FieldOfViewDemo implements Demo {
         EntityRenderer.drawEntity(gc, playerX, playerY, 0.3, RendererConfig.COLOR_PLAYER, angleToMouse);
     }
 
+    private void handleMapEdit(javafx.scene.input.MouseEvent e) {
+        int gridX = (int) (e.getX() / com.ddaraycast.rendering.RendererConfig.TILE_SIZE);
+        int gridY = (int) (e.getY() / com.ddaraycast.rendering.RendererConfig.TILE_SIZE);
+        
+        if (gridX > 0 && gridX < map.getWidth() - 1 && gridY > 0 && gridY < map.getHeight() - 1) {
+            if (e.getButton() == javafx.scene.input.MouseButton.PRIMARY) {
+                map.setCell(gridX, gridY, 1);
+            } else if (e.getButton() == javafx.scene.input.MouseButton.SECONDARY) {
+                map.setCell(gridX, gridY, 0);
+            }
+        }
+    }
+
     @Override
     public void cleanup() {
         if (canvas != null) {
             canvas.setOnKeyPressed(null);
             canvas.setOnKeyReleased(null);
             canvas.setOnMouseMoved(null);
+            canvas.setOnMousePressed(null);
             canvas.setOnMouseDragged(null);
         }
         activeKeys.clear();
