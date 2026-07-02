@@ -65,6 +65,14 @@ public class LightingDemo implements Demo {
     private void handleKeyPressed(KeyEvent e) { activeKeys.add(e.getCode()); }
     private void handleKeyReleased(KeyEvent e) { activeKeys.remove(e.getCode()); }
 
+    private boolean isColliding(double x, double y) {
+        double r = 0.25; // Player radius for collision
+        return map.isWall((int)(x - r), (int)(y - r)) ||
+               map.isWall((int)(x + r), (int)(y - r)) ||
+               map.isWall((int)(x - r), (int)(y + r)) ||
+               map.isWall((int)(x + r), (int)(y + r));
+    }
+
     @Override
     public void update(double deltaTime) {
         double speed = 6.0 * deltaTime;
@@ -77,8 +85,8 @@ public class LightingDemo implements Demo {
         if (activeKeys.contains(KeyCode.A)) newX -= speed;
         if (activeKeys.contains(KeyCode.D)) newX += speed;
         
-        if (!map.isWall((int)newX, (int)playerY)) playerX = newX;
-        if (!map.isWall((int)playerX, (int)newY)) playerY = newY;
+        if (!isColliding(newX, playerY)) playerX = newX;
+        if (!isColliding(playerX, newY)) playerY = newY;
     }
 
     @Override

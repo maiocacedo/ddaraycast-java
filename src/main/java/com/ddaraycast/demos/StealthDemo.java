@@ -79,26 +79,34 @@ public class StealthDemo implements Demo {
     private void handleKeyPressed(KeyEvent e) { activeKeys.add(e.getCode()); }
     private void handleKeyReleased(KeyEvent e) { activeKeys.remove(e.getCode()); }
 
+    private boolean isColliding(double x, double y) {
+        double r = 0.25; // Player radius for collision
+        return map.isWall((int)(x - r), (int)(y - r)) ||
+               map.isWall((int)(x + r), (int)(y - r)) ||
+               map.isWall((int)(x - r), (int)(y + r)) ||
+               map.isWall((int)(x + r), (int)(y + r));
+    }
+
     @Override
     public void update(double deltaTime) {
         if (detected) return; // Stop movement if detected
         
         double speed = 4.0 * deltaTime;
         
-        if (activeKeys.contains(KeyCode.W)) playerY -= speed;
-        if (activeKeys.contains(KeyCode.S)) playerY += speed;
-        if (activeKeys.contains(KeyCode.A)) playerX -= speed;
-        if (activeKeys.contains(KeyCode.D)) playerX += speed;
+        double newX = playerX;
+        double newY = playerY;
+        
+        if (activeKeys.contains(KeyCode.W)) newY -= speed;
+        if (activeKeys.contains(KeyCode.S)) newY += speed;
+        if (activeKeys.contains(KeyCode.A)) newX -= speed;
+        if (activeKeys.contains(KeyCode.D)) newX += speed;
+        
+        if (!isColliding(newX, playerY)) playerX = newX;
+        if (!isColliding(playerX, newY)) playerY = newY;
         
         // Rotate guards slowly
         guards.get(0).angle += 0.5 * deltaTime;
         guards.get(1).angle -= 0.5 * deltaTime;
-        
-        // Collision with walls (very basic)
-        if (map.isWall((int)playerX, (int)playerY)) {
-            // Push back simply (for demo purposes)
-            playerX = 2.5; playerY = 2.5; 
-        }
     }
 
     @Override

@@ -90,14 +90,28 @@ public class BasicRaycastDemo implements Demo {
         targetY = e.getY() / RendererConfig.TILE_SIZE;
     }
 
+    private boolean isColliding(double x, double y) {
+        double r = 0.25; // Player radius for collision
+        return map.isWall((int)(x - r), (int)(y - r)) ||
+               map.isWall((int)(x + r), (int)(y - r)) ||
+               map.isWall((int)(x - r), (int)(y + r)) ||
+               map.isWall((int)(x + r), (int)(y + r));
+    }
+
     @Override
     public void update(double deltaTime) {
         double speed = 5.0 * deltaTime;
         
-        if (activeKeys.contains(KeyCode.W)) playerY -= speed;
-        if (activeKeys.contains(KeyCode.S)) playerY += speed;
-        if (activeKeys.contains(KeyCode.A)) playerX -= speed;
-        if (activeKeys.contains(KeyCode.D)) playerX += speed;
+        double newX = playerX;
+        double newY = playerY;
+        
+        if (activeKeys.contains(KeyCode.W)) newY -= speed;
+        if (activeKeys.contains(KeyCode.S)) newY += speed;
+        if (activeKeys.contains(KeyCode.A)) newX -= speed;
+        if (activeKeys.contains(KeyCode.D)) newX += speed;
+        
+        if (!isColliding(newX, playerY)) playerX = newX;
+        if (!isColliding(playerX, newY)) playerY = newY;
         
         // Update angle to face mouse
         playerAngle = Math.atan2(targetY - playerY, targetX - playerX);

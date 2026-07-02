@@ -23,17 +23,33 @@ public class SidebarDrawer extends VBox {
             "Stealth System",
             "Field of View",
             "Lighting & Shadows",
-            "Map Editor"
+            "Map Editor",
+            "Settings"
         };
+        
+        java.util.List<Button> buttons = new java.util.ArrayList<>();
 
         for (String demo : demos) {
-            Button btn = new Button(demo);
+            Button btn = new Button("[///] " + demo);
             btn.getStyleClass().add("menu-button");
             btn.setMaxWidth(Double.MAX_VALUE);
+            buttons.add(btn);
+            
             btn.setOnAction(e -> {
+                buttons.forEach(b -> b.getStyleClass().remove("active"));
+                btn.getStyleClass().add("active");
                 onDemoSelected.accept(demo);
             });
             getChildren().add(btn);
         }
+        
+        // Push footer to bottom
+        javafx.scene.layout.Region spacer = new javafx.scene.layout.Region();
+        javafx.scene.layout.VBox.setVgrow(spacer, javafx.scene.layout.Priority.ALWAYS);
+        getChildren().add(spacer);
+        
+        Label footer = new Label("SYS.VER. 1.0.0");
+        footer.getStyleClass().add("sidebar-footer");
+        getChildren().add(footer);
     }
 }
