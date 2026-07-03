@@ -64,19 +64,32 @@ public class MapEditorDemo implements Demo {
     public void render(GraphicsContext gc) {
         GridRenderer.draw(gc, map);
         
+        // Ambient soft shadow
+        gc.setFill(Color.web("#050508", 0.7));
+        gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
+        
         int numRays = 360;
         double[] xPoints = new double[numRays];
         double[] yPoints = new double[numRays];
+        double maxLightDist = 15.0; // dynamic lighting
         
         for (int i = 0; i < numRays; i++) {
             double angle = (i / (double)numRays) * Math.PI * 2;
             RayResult result = DDAAlgorithm.castRay(map, sourceX, sourceY, angle);
-            
-            xPoints[i] = result.hitX() * RendererConfig.TILE_SIZE;
-            yPoints[i] = result.hitY() * RendererConfig.TILE_SIZE;
+            double dist = Math.min(result.distance(), maxLightDist);
+            xPoints[i] = (sourceX + Math.cos(angle) * dist) * RendererConfig.TILE_SIZE;
+            yPoints[i] = (sourceY + Math.sin(angle) * dist) * RendererConfig.TILE_SIZE;
         }
         
-        gc.setFill(Color.web("#c5003c", 0.3)); 
+        double screenPX = sourceX * RendererConfig.TILE_SIZE;
+        double screenPY = sourceY * RendererConfig.TILE_SIZE;
+        double screenRadius = maxLightDist * RendererConfig.TILE_SIZE;
+        javafx.scene.paint.RadialGradient light = new javafx.scene.paint.RadialGradient(
+            0, 0, screenPX, screenPY, screenRadius, false, javafx.scene.paint.CycleMethod.NO_CYCLE,
+            new javafx.scene.paint.Stop(0, Color.web("#c5003c", 0.6)), // stronger red light for editor
+            new javafx.scene.paint.Stop(1, Color.TRANSPARENT)
+        );
+        gc.setFill(light); 
         gc.fillPolygon(xPoints, yPoints, numRays);
         
         gc.setFill(Color.WHITE);

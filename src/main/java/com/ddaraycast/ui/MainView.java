@@ -12,39 +12,62 @@ public class MainView extends HBox {
     private final Canvas canvas;
     private final GraphicsContext gc;
     private final SidebarDrawer sidebar;
+    private StackPane canvasContainer;
     private Demo currentDemo;
 
     public MainView() {
-        // Set canvas to a fixed internal resolution, or bind to window size
         canvas = new Canvas(1280, 720);
         gc = canvas.getGraphicsContext2D();
 
         sidebar = new SidebarDrawer(this::switchDemo);
         
-        StackPane canvasContainer = new StackPane(canvas);
+        canvasContainer = new StackPane(canvas);
         canvasContainer.setStyle("-fx-background-color: #0a0a0f;");
         HBox.setHgrow(canvasContainer, Priority.ALWAYS);
+        
+        canvas.widthProperty().bind(canvasContainer.widthProperty());
+        canvas.heightProperty().bind(canvasContainer.heightProperty());
         
         getChildren().addAll(sidebar, canvasContainer);
     }
 
     public void switchDemo(String demoName) {
         System.out.println("Switching to demo: " + demoName);
-        if ("Tutorial".equals(demoName)) {
-            setDemo(new com.ddaraycast.demos.TutorialDemo());
-        } else if ("Basic Raycast".equals(demoName)) {
-            setDemo(new com.ddaraycast.demos.BasicRaycastDemo());
-        } else if ("Stealth System".equals(demoName)) {
-            setDemo(new com.ddaraycast.demos.StealthDemo());
-        } else if ("Field of View".equals(demoName)) {
-            setDemo(new com.ddaraycast.demos.FieldOfViewDemo());
-        } else if ("Lighting & Shadows".equals(demoName)) {
-            setDemo(new com.ddaraycast.demos.LightingDemo());
-        } else if ("Map Editor".equals(demoName)) {
-            setDemo(new com.ddaraycast.demos.MapEditorDemo());
-        }
         
-        canvas.requestFocus();
+        // Liquid/Smooth Fade Out
+        javafx.animation.FadeTransition fadeOut = new javafx.animation.FadeTransition(javafx.util.Duration.millis(250), canvasContainer);
+        fadeOut.setFromValue(1.0);
+        fadeOut.setToValue(0.0);
+        fadeOut.setInterpolator(javafx.animation.Interpolator.EASE_OUT);
+        
+        fadeOut.setOnFinished(e -> {
+            if ("Tutorial".equals(demoName)) {
+                setDemo(new com.ddaraycast.demos.TutorialDemo());
+            } else if ("Basic Raycast".equals(demoName)) {
+                setDemo(new com.ddaraycast.demos.BasicRaycastDemo());
+            } else if ("Stealth System".equals(demoName)) {
+                setDemo(new com.ddaraycast.demos.StealthDemo());
+            } else if ("Field of View".equals(demoName)) {
+                setDemo(new com.ddaraycast.demos.FieldOfViewDemo());
+            } else if ("Lighting & Shadows".equals(demoName)) {
+                setDemo(new com.ddaraycast.demos.LightingDemo());
+            } else if ("Map Editor".equals(demoName)) {
+                setDemo(new com.ddaraycast.demos.MapEditorDemo());
+            } else if ("Optics (Reflection/Refraction)".equals(demoName)) {
+                setDemo(new com.ddaraycast.demos.OpticsDemo());
+            }
+            
+            // Fade In
+            javafx.animation.FadeTransition fadeIn = new javafx.animation.FadeTransition(javafx.util.Duration.millis(350), canvasContainer);
+            fadeIn.setFromValue(0.0);
+            fadeIn.setToValue(1.0);
+            fadeIn.setInterpolator(javafx.animation.Interpolator.EASE_IN);
+            fadeIn.play();
+            
+            canvas.requestFocus();
+        });
+        
+        fadeOut.play();
     }
 
     public void setDemo(Demo demo) {

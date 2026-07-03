@@ -17,7 +17,8 @@
     -fx-font-weight: 900;
     -fx-text-fill: #c5003c;
     -fx-padding: 30 0 30 20;
-    -fx-effect: dropshadow(three-pass-box, #c5003c, 10, 0.5, 0, 0);
+    /* Reduzindo o brilho/dropshadow conforme solicitado */
+    -fx-effect: dropshadow(three-pass-box, rgba(197, 0, 60, 0.4), 4, 0.2, 0, 0);
 }
 
 .sidebar-footer {
@@ -29,24 +30,23 @@
 
 .menu-button {
     -fx-background-color: transparent;
-    -fx-text-fill: #e0e0e0;
+    -fx-text-fill: #b0b0c0;
     -fx-font-size: 14px;
     -fx-alignment: center-left;
     -fx-padding: 10 20 10 20;
     -fx-border-color: transparent;
-    -fx-border-width: 0 0 0 4;
 }
 
 .menu-button:hover {
-    -fx-background-color: rgba(197, 0, 60, 0.1);
+    -fx-background-color: transparent;
     -fx-text-fill: white;
-    -fx-effect: dropshadow(three-pass-box, rgba(197, 0, 60, 0.6), 5, 0, 0, 0);
+    -fx-effect: dropshadow(three-pass-box, rgba(255, 255, 255, 0.4), 5, 0, 0, 0);
 }
 
 .menu-button:selected, .menu-button.active {
-    -fx-background-color: rgba(197, 0, 60, 0.25);
-    -fx-text-fill: #c5003c;
-    -fx-border-color: #c5003c;
+    /* Fundo transparente para o SVG Glassmorfismo brilhar por trás! */
+    -fx-background-color: transparent;
+    -fx-text-fill: #ffffff;
     -fx-font-weight: bold;
     -fx-effect: dropshadow(three-pass-box, #c5003c, 8, 0.3, 0, 0);
 }

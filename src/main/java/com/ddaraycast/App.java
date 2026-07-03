@@ -15,8 +15,8 @@ public class App extends Application {
     public void start(Stage stage) {
         MainView mainView = new MainView();
         
-        // Start with Basic Raycast
-        BasicRaycastDemo demo = new BasicRaycastDemo();
+        // Start with Tutorial
+        com.ddaraycast.demos.TutorialDemo demo = new com.ddaraycast.demos.TutorialDemo();
         mainView.setDemo(demo);
 
         // Create the game loop

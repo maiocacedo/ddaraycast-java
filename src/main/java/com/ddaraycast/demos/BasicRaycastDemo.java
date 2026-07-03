@@ -121,6 +121,34 @@ public class BasicRaycastDemo implements Demo {
     public void render(GraphicsContext gc) {
         GridRenderer.draw(gc, map);
         
+        // Ambient soft shadow
+        gc.setFill(Color.web("#050508", 0.7));
+        gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
+        
+        // 360 DDA Light Polygon
+        int numRays = 360;
+        double[] xPoints = new double[numRays];
+        double[] yPoints = new double[numRays];
+        double maxLightDist = 12.0;
+        for (int i = 0; i < numRays; i++) {
+            double angle = (i / (double)numRays) * Math.PI * 2;
+            RayResult fovResult = DDAAlgorithm.castRay(map, playerX, playerY, angle);
+            double dist = Math.min(fovResult.distance(), maxLightDist);
+            xPoints[i] = (playerX + Math.cos(angle) * dist) * RendererConfig.TILE_SIZE;
+            yPoints[i] = (playerY + Math.sin(angle) * dist) * RendererConfig.TILE_SIZE;
+        }
+        
+        double screenPX = playerX * RendererConfig.TILE_SIZE;
+        double screenPY = playerY * RendererConfig.TILE_SIZE;
+        double screenRadius = maxLightDist * RendererConfig.TILE_SIZE;
+        javafx.scene.paint.RadialGradient light = new javafx.scene.paint.RadialGradient(
+            0, 0, screenPX, screenPY, screenRadius, false, javafx.scene.paint.CycleMethod.NO_CYCLE,
+            new javafx.scene.paint.Stop(0, Color.web("#ffffff", 0.4)),
+            new javafx.scene.paint.Stop(1, Color.TRANSPARENT)
+        );
+        gc.setFill(light);
+        gc.fillPolygon(xPoints, yPoints, numRays);
+        
         RayResult result = DDAAlgorithm.castRay(map, playerX, playerY, playerAngle);
         RayRenderer.drawRay(gc, playerX, playerY, result);
         

@@ -29,6 +29,7 @@ public class StealthDemo implements Demo {
     
     private Set<KeyCode> activeKeys = new HashSet<>();
     private boolean detected = false;
+    private double timeElapsed = 0.0;
     
     static class Guard {
         double x, y, angle;
@@ -89,7 +90,7 @@ public class StealthDemo implements Demo {
 
     @Override
     public void update(double deltaTime) {
-        if (detected) return; // Stop movement if detected
+        timeElapsed += deltaTime;
         
         double speed = 4.0 * deltaTime;
         
@@ -113,6 +114,34 @@ public class StealthDemo implements Demo {
     public void render(GraphicsContext gc) {
         GridRenderer.draw(gc, map);
         
+        // Ambient soft shadow
+        gc.setFill(Color.web("#050508", 0.75));
+        gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
+        
+        // Player's soft DDA perspective light
+        int numRays = 360;
+        double[] xPoints = new double[numRays];
+        double[] yPoints = new double[numRays];
+        double maxLightDist = 10.0;
+        for (int i = 0; i < numRays; i++) {
+            double angle = (i / (double)numRays) * Math.PI * 2;
+            RayResult fovResult = DDAAlgorithm.castRay(map, playerX, playerY, angle);
+            double dist = Math.min(fovResult.distance(), maxLightDist);
+            xPoints[i] = (playerX + Math.cos(angle) * dist) * RendererConfig.TILE_SIZE;
+            yPoints[i] = (playerY + Math.sin(angle) * dist) * RendererConfig.TILE_SIZE;
+        }
+        
+        double screenPX = playerX * RendererConfig.TILE_SIZE;
+        double screenPY = playerY * RendererConfig.TILE_SIZE;
+        double screenRadius = maxLightDist * RendererConfig.TILE_SIZE;
+        javafx.scene.paint.RadialGradient light = new javafx.scene.paint.RadialGradient(
+            0, 0, screenPX, screenPY, screenRadius, false, javafx.scene.paint.CycleMethod.NO_CYCLE,
+            new javafx.scene.paint.Stop(0, Color.web("#ffffff", 0.35)),
+            new javafx.scene.paint.Stop(1, Color.TRANSPARENT)
+        );
+        gc.setFill(light);
+        gc.fillPolygon(xPoints, yPoints, numRays);
+        
         detected = false;
         int raysPerGuard = 30;
         double fov = Math.PI / 3; // 60 degrees
@@ -127,24 +156,27 @@ public class StealthDemo implements Demo {
                 double rayAngle = startAngle + i * angleStep;
                 RayResult result = DDAAlgorithm.castRay(map, guard.x, guard.y, rayAngle);
                 
-                // Draw ray
+                // Draw ray (Guards vision)
                 RayRenderer.drawRay(gc, guard.x, guard.y, result);
                 
-                // Check if ray hits player
-                // A ray hits the player if the distance to player is less than ray length 
-                // AND the ray passes close enough to player center
                 double distToPlayer = Math.hypot(playerX - guard.x, playerY - guard.y);
                 if (distToPlayer < result.distance()) {
-                    // Check angle to player
                     double angleToPlayer = Math.atan2(playerY - guard.y, playerX - guard.x);
-                    // Normalize angles
                     double diff = Math.abs(angleToPlayer - rayAngle);
-                    diff = Math.min(diff, Math.PI * 2 - diff);
                     
-                    // Simple hit detection: if angle diff is small enough based on distance
-                    double angularRadius = Math.asin(playerRadius / distToPlayer);
-                    if (diff < angularRadius) {
+                    // Normalização matemática correta para a diferença de ângulos (0 a PI)
+                    diff = diff % (Math.PI * 2);
+                    if (diff > Math.PI) {
+                        diff = Math.PI * 2 - diff;
+                    }
+                    
+                    if (distToPlayer <= playerRadius) {
                         detected = true;
+                    } else {
+                        double angularRadius = Math.asin(playerRadius / distToPlayer);
+                        if (diff < angularRadius) {
+                            detected = true;
+                        }
                     }
                 }
             }
@@ -153,12 +185,25 @@ public class StealthDemo implements Demo {
         EntityRenderer.drawEntity(gc, playerX, playerY, playerRadius, RendererConfig.COLOR_PLAYER, 0);
         
         if (detected) {
-            gc.setFill(Color.web("#ff003c", 0.5));
+            double pulse = (Math.sin(timeElapsed * 10) + 1) / 2; // 0.0 to 1.0
+            double opacity = 0.15 + (pulse * 0.35); // 0.15 to 0.50
+            
+            // Pulsing translucent red fill
+            gc.setFill(Color.web("#ff003c", opacity));
             gc.fillRect(0, 0, canvas.getWidth(), canvas.getHeight());
             
+            // Top and bottom warning bars
+            gc.setFill(Color.web("#ff003c", 0.7));
+            gc.fillRect(0, 0, canvas.getWidth(), 30);
+            gc.fillRect(0, canvas.getHeight() - 30, canvas.getWidth(), 30);
+            
             gc.setFill(Color.WHITE);
-            gc.setFont(new Font("Consolas", 40));
-            gc.fillText("DETECTED!", canvas.getWidth()/2 - 100, canvas.getHeight()/2);
+            gc.setFont(new Font("Consolas", 18));
+            String warningText = "[ WARNING: UNAUTHORIZED PRESENCE DETECTED ]";
+            
+            // Roughly center the warning text on the bars
+            gc.fillText(warningText, canvas.getWidth()/2 - 210, 21);
+            gc.fillText(warningText, canvas.getWidth()/2 - 210, canvas.getHeight() - 9);
         }
     }
 
