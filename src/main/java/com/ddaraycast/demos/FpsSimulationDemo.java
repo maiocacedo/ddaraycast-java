@@ -22,6 +22,12 @@ public class FpsSimulationDemo implements Demo {
     private double lastMouseX = 0;
     private boolean isMousePressed = false;
 
+    private final javafx.beans.value.ChangeListener<Boolean> focusListener = (obs, oldVal, newVal) -> {
+        if (!newVal) {
+            activeKeys.clear();
+        }
+    };
+
     @Override
     public String getName() {
         return "FPS Simulation";
@@ -71,11 +77,7 @@ public class FpsSimulationDemo implements Demo {
         canvas.setOnMousePressed(this::handleMousePressed);
         canvas.setOnMouseDragged(this::handleMouseDragged);
         canvas.setOnMouseReleased(this::handleMouseReleased);
-        canvas.focusedProperty().addListener((obs, oldVal, newVal) -> {
-            if (!newVal) {
-                activeKeys.clear();
-            }
-        });
+        canvas.focusedProperty().addListener(focusListener);
     }
 
     private void handleKeyPressed(KeyEvent e) { activeKeys.add(e.getCode()); }
@@ -99,11 +101,11 @@ public class FpsSimulationDemo implements Demo {
     }
 
     private boolean isColliding(double x, double y) {
-        double r = 0.22; // Collision radius
-        return map.isWall((int)(x - r), (int)(y - r)) ||
-               map.isWall((int)(x + r), (int)(y - r)) ||
-               map.isWall((int)(x - r), (int)(y + r)) ||
-               map.isWall((int)(x + r), (int)(y + r));
+        double r = 0.22;
+        return map.isWall((int) Math.floor(x - r), (int) Math.floor(y - r)) ||
+               map.isWall((int) Math.floor(x + r), (int) Math.floor(y - r)) ||
+               map.isWall((int) Math.floor(x - r), (int) Math.floor(y + r)) ||
+               map.isWall((int) Math.floor(x + r), (int) Math.floor(y + r));
     }
 
     @Override
@@ -162,6 +164,7 @@ public class FpsSimulationDemo implements Demo {
             canvas.setOnMousePressed(null);
             canvas.setOnMouseDragged(null);
             canvas.setOnMouseReleased(null);
+            canvas.focusedProperty().removeListener(focusListener);
         }
         activeKeys.clear();
     }
