@@ -20,3 +20,5 @@ MEMORY.md
 *.log
 tmp/
 temp/
+
+.superpowers/
