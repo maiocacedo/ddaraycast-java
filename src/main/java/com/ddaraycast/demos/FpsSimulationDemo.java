@@ -1,6 +1,10 @@
 package com.ddaraycast.demos;
 
 import com.ddaraycast.core.GridMap;
+import com.ddaraycast.core.RayResult;
+import com.ddaraycast.core.DDAAlgorithm;
+import com.ddaraycast.rendering.EntityRenderer;
+import com.ddaraycast.rendering.RendererConfig;
 import javafx.beans.value.ChangeListener;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
@@ -34,7 +38,7 @@ public class FpsSimulationDemo implements Demo {
     private double currentFps = 60.0;
     
     private final Color[][][] colorCache = new Color[4][2][32]; // [cellType 1..3][hitVertical 0..1][fogLevel 0..31]
-    private final com.ddaraycast.core.RayResult[] rayResults = new com.ddaraycast.core.RayResult[NUM_RAYS];
+    private final RayResult[] rayResults = new RayResult[NUM_RAYS];
     private String hudText = "";
     private int frameCounter = 0;
 
@@ -210,7 +214,7 @@ public class FpsSimulationDemo implements Demo {
         int numRays = NUM_RAYS;
         for (int i = 0; i < numRays; i++) {
             double rayAngle = playerAngle - (fov / 2.0) + ((double) i / numRays) * fov;
-            rayResults[i] = com.ddaraycast.core.DDAAlgorithm.castRay(map, playerX, playerY, rayAngle);
+            rayResults[i] = DDAAlgorithm.castRay(map, playerX, playerY, rayAngle);
         }
 
         // Draw Split Screen backgrounds
@@ -246,7 +250,7 @@ public class FpsSimulationDemo implements Demo {
 
         // Cast and draw rays on 2D map using cached ray results
         for (int i = 0; i < numRays; i++) {
-            com.ddaraycast.core.RayResult result = rayResults[i];
+            RayResult result = rayResults[i];
 
             gc.setStroke(COLOR_RAY);
             gc.setLineWidth(1.0);
@@ -254,9 +258,9 @@ public class FpsSimulationDemo implements Demo {
         }
 
         // Draw player on 2D Map (left side)
-        com.ddaraycast.rendering.EntityRenderer.drawEntity(
+        EntityRenderer.drawEntity(
             gc, playerX, playerY, 0.25, 
-            com.ddaraycast.rendering.RendererConfig.COLOR_PLAYER, playerAngle, tileSize
+            RendererConfig.COLOR_PLAYER, playerAngle, tileSize
         );
         
         gc.restore();
@@ -275,7 +279,7 @@ public class FpsSimulationDemo implements Demo {
         double colW = halfW / numRays;
 
         for (int i = 0; i < numRays; i++) {
-            com.ddaraycast.core.RayResult result = rayResults[i];
+            RayResult result = rayResults[i];
             if (result.hitWall()) {
                 double rayAngle = playerAngle - (fov / 2.0) + ((double) i / numRays) * fov;
                 // Correct fish-eye effect
