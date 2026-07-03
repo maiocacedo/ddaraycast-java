@@ -6,7 +6,10 @@ import javafx.scene.paint.Color;
 public class EntityRenderer {
     
     public static void drawEntity(GraphicsContext gc, double x, double y, double radius, Color color, double directionAngle) {
-        double tileSize = RendererConfig.TILE_SIZE;
+        drawEntity(gc, x, y, radius, color, directionAngle, RendererConfig.TILE_SIZE);
+    }
+
+    public static void drawEntity(GraphicsContext gc, double x, double y, double radius, Color color, double directionAngle, double tileSize) {
         double screenX = x * tileSize;
         double screenY = y * tileSize;
         double screenR = radius * tileSize;

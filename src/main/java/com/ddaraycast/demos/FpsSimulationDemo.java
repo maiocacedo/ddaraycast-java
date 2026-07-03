@@ -12,6 +12,17 @@ import java.util.HashSet;
 import java.util.Set;
 
 public class FpsSimulationDemo implements Demo {
+    private static final Color COLOR_CYAN = Color.web("#00f0ff");
+    private static final Color COLOR_PINK = Color.web("#ff007f");
+    private static final Color COLOR_GREEN = Color.web("#00ff66");
+    private static final Color COLOR_BG_2D = Color.web("#050508");
+    private static final Color COLOR_GRID_LINE = Color.web("#12121a");
+    private static final Color COLOR_CEILING = Color.web("#0c0c16");
+    private static final Color COLOR_FLOOR = Color.web("#06060a");
+    private static final Color COLOR_BORDER = Color.web("#c5003c");
+    private static final Color COLOR_TEXT = Color.web("#ffffff", 0.7);
+    private static final Color COLOR_RAY = Color.web("#ffffff", 0.15);
+
     private Canvas canvas;
     private GridMap map;
     
@@ -19,6 +30,7 @@ public class FpsSimulationDemo implements Demo {
     private double playerY = 3.5;
     private double playerAngle = 0.0;
     private final double fov = Math.PI / 3.0; // 60 degrees Field of View
+    private double currentFps = 60.0;
     
     private final Set<KeyCode> activeKeys = new HashSet<>();
     private double lastMouseX = 0;
@@ -112,6 +124,9 @@ public class FpsSimulationDemo implements Demo {
 
     @Override
     public void update(double deltaTime) {
+        if (deltaTime > 0) {
+            currentFps = 0.95 * currentFps + 0.05 * (1.0 / deltaTime);
+        }
         double speed = 4.0 * deltaTime;
         double rotSpeed = 2.0 * deltaTime;
 
@@ -162,77 +177,93 @@ public class FpsSimulationDemo implements Demo {
         double h = canvas.getHeight();
         double halfW = w / 2.0;
 
-        Color colorCyan = Color.web("#00f0ff");
-        Color colorPink = Color.web("#ff007f");
-        Color colorGreen = Color.web("#00ff66");
-
         // Draw Split Screen backgrounds
-        gc.setFill(Color.web("#050508"));
+        gc.setFill(COLOR_BG_2D);
         gc.fillRect(0, 0, w, h);
 
         // ----------------------------------------------------
         // LEFT SIDE: 2D Top-down Map
         // ----------------------------------------------------
         gc.save();
-        // Center 2D Map vertically (Map is 20x15, so 640x480)
-        double mapOffset = (h - 480.0) / 2.0;
-        gc.translate(0, mapOffset);
+        double tileSize = Math.floor(Math.min(halfW / map.getWidth(), h / map.getHeight()));
+        double mapW = map.getWidth() * tileSize;
+        double mapH = map.getHeight() * tileSize;
+        double mapOffsetX = (halfW - mapW) / 2.0;
+        double mapOffsetY = (h - mapH) / 2.0;
+        gc.translate(mapOffsetX, mapOffsetY);
         
         // Draw grid manually to use the custom wall colors
-        double tileSize = com.ddaraycast.rendering.RendererConfig.TILE_SIZE;
         for (int y = 0; y < map.getHeight(); y++) {
             for (int x = 0; x < map.getWidth(); x++) {
                 int cell = map.getCell(x, y);
                 if (cell > 0) {
-                    if (cell == 1) gc.setFill(colorCyan.darker().darker());
-                    else if (cell == 2) gc.setFill(colorPink.darker().darker());
-                    else if (cell == 3) gc.setFill(colorGreen.darker().darker());
+                    if (cell == 1) gc.setFill(COLOR_CYAN.darker().darker());
+                    else if (cell == 2) gc.setFill(COLOR_PINK.darker().darker());
+                    else if (cell == 3) gc.setFill(COLOR_GREEN.darker().darker());
                     gc.fillRect(x * tileSize, y * tileSize, tileSize, tileSize);
                 }
-                gc.setStroke(Color.web("#12121a"));
+                gc.setStroke(COLOR_GRID_LINE);
                 gc.setLineWidth(1.0);
                 gc.strokeRect(x * tileSize, y * tileSize, tileSize, tileSize);
             }
         }
 
+        // Cast and draw rays on 2D map
+        int numRays = 320; // 320 columns for retro pixelated look, 2 pixels wide each
+        for (int i = 0; i < numRays; i++) {
+            double rayAngle = playerAngle - (fov / 2.0) + ((double) i / numRays) * fov;
+            com.ddaraycast.core.RayResult result = com.ddaraycast.core.DDAAlgorithm.castRay(map, playerX, playerY, rayAngle);
+
+            gc.setStroke(COLOR_RAY);
+            gc.setLineWidth(1.0);
+            gc.strokeLine(playerX * tileSize, playerY * tileSize, result.hitX() * tileSize, result.hitY() * tileSize);
+        }
+
+        // Draw player on 2D Map (left side)
+        com.ddaraycast.rendering.EntityRenderer.drawEntity(
+            gc, playerX, playerY, 0.25, 
+            com.ddaraycast.rendering.RendererConfig.COLOR_PLAYER, playerAngle, tileSize
+        );
+        
+        gc.restore();
+
         // ----------------------------------------------------
         // RIGHT SIDE: 3D Projection
         // ----------------------------------------------------
         // Draw ceiling (top half of right side)
-        gc.setFill(Color.web("#0c0c16"));
+        gc.setFill(COLOR_CEILING);
         gc.fillRect(halfW, 0, halfW, h / 2.0);
         
         // Draw floor (bottom half of right side)
-        gc.setFill(Color.web("#06060a"));
+        gc.setFill(COLOR_FLOOR);
         gc.fillRect(halfW, h / 2.0, halfW, h / 2.0);
 
-        // Cast rays, render slices, and draw rays on 2D map
-        int numRays = 320; // 320 columns for retro pixelated look, 2 pixels wide each
         double colW = halfW / numRays;
 
         for (int i = 0; i < numRays; i++) {
             double rayAngle = playerAngle - (fov / 2.0) + ((double) i / numRays) * fov;
             com.ddaraycast.core.RayResult result = com.ddaraycast.core.DDAAlgorithm.castRay(map, playerX, playerY, rayAngle);
 
-            // 1. Draw Ray on 2D map (left side)
-            gc.setStroke(Color.web("#ffffff", 0.15));
-            gc.setLineWidth(1.0);
-            gc.strokeLine(playerX * tileSize, playerY * tileSize, result.hitX() * tileSize, result.hitY() * tileSize);
-
-            // 2. Render vertical slice on 3D view (right side)
             // Correct fish-eye effect
             double correctedDist = result.distance() * Math.cos(rayAngle - playerAngle);
             if (correctedDist < 0.1) correctedDist = 0.1; // Prevent division by zero
 
             // Calculate slice height
             double wallHeight = (h / correctedDist) * 1.0;
+            
+            // Properly restrict wall rendering vertically
             double drawStart = (h - wallHeight) / 2.0;
+            double drawHeight = wallHeight;
+            if (drawStart < 0) {
+                drawHeight = h;
+                drawStart = 0;
+            }
 
             // Base color by block ID
             int cell = map.getCell(result.mapX(), result.mapY());
-            Color baseColor = colorCyan;
-            if (cell == 2) baseColor = colorPink;
-            else if (cell == 3) baseColor = colorGreen;
+            Color baseColor = COLOR_CYAN;
+            if (cell == 2) baseColor = COLOR_PINK;
+            else if (cell == 3) baseColor = COLOR_GREEN;
 
             // Apply cardinal shading (darken east-west hits)
             double shade = result.hitVertical() ? 0.75 : 1.0;
@@ -249,25 +280,17 @@ public class FpsSimulationDemo implements Demo {
             );
 
             gc.setFill(finalColor);
-            gc.fillRect(halfW + (i * colW), Math.max(0, drawStart), colW + 0.5, Math.min(h, wallHeight));
+            gc.fillRect(halfW + (i * colW), drawStart, colW + 0.5, drawHeight);
         }
 
-        // Draw player on 2D Map (left side)
-        com.ddaraycast.rendering.EntityRenderer.drawEntity(
-            gc, playerX, playerY, 0.25, 
-            com.ddaraycast.rendering.RendererConfig.COLOR_PLAYER, playerAngle
-        );
-        
-        gc.restore();
-
         // Draw neon border separating the screens
-        gc.setStroke(Color.web("#c5003c", 0.8));
+        gc.setStroke(COLOR_BORDER);
         gc.setLineWidth(3);
         gc.strokeLine(halfW, 0, halfW, h);
 
         // Add subtle scanlines and UI overlay
-        gc.setFill(Color.web("#ffffff", 0.7));
-        gc.fillText("FPS: 60 | POS: " + String.format("%.2f, %.2f", playerX, playerY) + " | DIR: " + String.format("%.2f rad", playerAngle), 660, 30);
+        gc.setFill(COLOR_TEXT);
+        gc.fillText("FPS: " + (int) Math.round(currentFps) + " | POS: " + String.format("%.2f, %.2f", playerX, playerY) + " | DIR: " + String.format("%.2f rad", playerAngle), 660, 30);
     }
 
     @Override
