@@ -33,6 +33,7 @@ public class FpsSimulationDemo implements Demo {
     private double currentFps = 60.0;
     
     private final Color[][][] colorCache = new Color[4][2][32]; // [cellType 1..3][hitVertical 0..1][fogLevel 0..31]
+    private final com.ddaraycast.core.RayResult[] rayResults = new com.ddaraycast.core.RayResult[320];
     private String hudText = "";
     private int frameCounter = 0;
 
@@ -205,6 +206,12 @@ public class FpsSimulationDemo implements Demo {
         double h = canvas.getHeight();
         double halfW = w / 2.0;
 
+        int numRays = 320;
+        for (int i = 0; i < numRays; i++) {
+            double rayAngle = playerAngle - (fov / 2.0) + ((double) i / numRays) * fov;
+            rayResults[i] = com.ddaraycast.core.DDAAlgorithm.castRay(map, playerX, playerY, rayAngle);
+        }
+
         // Draw Split Screen backgrounds
         gc.setFill(COLOR_BG_2D);
         gc.fillRect(0, 0, w, h);
@@ -236,11 +243,9 @@ public class FpsSimulationDemo implements Demo {
             }
         }
 
-        // Cast and draw rays on 2D map
-        int numRays = 320; // 320 columns for retro pixelated look, 2 pixels wide each
+        // Cast and draw rays on 2D map using cached ray results
         for (int i = 0; i < numRays; i++) {
-            double rayAngle = playerAngle - (fov / 2.0) + ((double) i / numRays) * fov;
-            com.ddaraycast.core.RayResult result = com.ddaraycast.core.DDAAlgorithm.castRay(map, playerX, playerY, rayAngle);
+            com.ddaraycast.core.RayResult result = rayResults[i];
 
             gc.setStroke(COLOR_RAY);
             gc.setLineWidth(1.0);
@@ -269,40 +274,35 @@ public class FpsSimulationDemo implements Demo {
         double colW = halfW / numRays;
 
         for (int i = 0; i < numRays; i++) {
-            double rayAngle = playerAngle - (fov / 2.0) + ((double) i / numRays) * fov;
-            com.ddaraycast.core.RayResult result = com.ddaraycast.core.DDAAlgorithm.castRay(map, playerX, playerY, rayAngle);
+            com.ddaraycast.core.RayResult result = rayResults[i];
+            if (result.hitWall()) {
+                double rayAngle = playerAngle - (fov / 2.0) + ((double) i / numRays) * fov;
+                // Correct fish-eye effect
+                double correctedDist = result.distance() * Math.cos(rayAngle - playerAngle);
+                if (correctedDist < 0.1) correctedDist = 0.1;
 
-            // Correct fish-eye effect
-            double correctedDist = result.distance() * Math.cos(rayAngle - playerAngle);
-            if (correctedDist < 0.1) correctedDist = 0.1; // Prevent division by zero
+                double wallHeight = (h / correctedDist) * 1.0;
+                double drawStart = (h - wallHeight) / 2.0;
+                double drawHeight = wallHeight;
+                if (drawStart < 0) {
+                    drawHeight = h;
+                    drawStart = 0;
+                }
 
-            // Calculate slice height
-            double wallHeight = (h / correctedDist) * 1.0;
-            
-            // Properly restrict wall rendering vertically
-            double drawStart = (h - wallHeight) / 2.0;
-            double drawHeight = wallHeight;
-            if (drawStart < 0) {
-                drawHeight = h;
-                drawStart = 0;
+                int cell = map.getCell(result.mapX(), result.mapY());
+                int cacheCell = (cell >= 1 && cell <= 3) ? cell : 1;
+                int hitVertIdx = result.hitVertical() ? 1 : 0;
+
+                double maxFogDist = 15.0;
+                double fogFactor = Math.max(0.0, 1.0 - (result.distance() / maxFogDist));
+                int fogLvl = (int) Math.round(fogFactor * 31.0);
+                fogLvl = Math.max(0, Math.min(31, fogLvl));
+
+                Color finalColor = colorCache[cacheCell][hitVertIdx][fogLvl];
+
+                gc.setFill(finalColor);
+                gc.fillRect(halfW + (i * colW), drawStart, colW + 0.5, drawHeight);
             }
-
-            int cell = map.getCell(result.mapX(), result.mapY());
-            // Clamp cell type to valid cache indices 1..3 (default to 1 if out of range)
-            int cacheCell = (cell >= 1 && cell <= 3) ? cell : 1;
-            int hitVertIdx = result.hitVertical() ? 1 : 0;
-            
-            // Calculate fog level (0 to 31)
-            double maxFogDist = 15.0;
-            double fogFactor = Math.max(0.0, 1.0 - (result.distance() / maxFogDist));
-            int fogLvl = (int) Math.round(fogFactor * 31.0);
-            // Clamp fog level to 0..31
-            fogLvl = Math.max(0, Math.min(31, fogLvl));
-
-            Color finalColor = colorCache[cacheCell][hitVertIdx][fogLvl];
-
-            gc.setFill(finalColor);
-            gc.fillRect(halfW + (i * colW), drawStart, colW + 0.5, drawHeight);
         }
 
         // Draw neon border separating the screens
