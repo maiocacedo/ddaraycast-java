@@ -26,6 +26,9 @@ public class FpsSimulationDemo implements Demo {
     private static final Color COLOR_BORDER = Color.web("#c5003c");
     private static final Color COLOR_TEXT = Color.web("#ffffff", 0.7);
     private static final Color COLOR_RAY = Color.web("#ffffff", 0.15);
+    private static final Color COLOR_CYAN_DARK = COLOR_CYAN.darker().darker();
+    private static final Color COLOR_PINK_DARK = COLOR_PINK.darker().darker();
+    private static final Color COLOR_GREEN_DARK = COLOR_GREEN.darker().darker();
     private static final int NUM_RAYS = 320;
 
     private Canvas canvas;
@@ -66,8 +69,8 @@ public class FpsSimulationDemo implements Demo {
     public void init(Canvas canvas) {
         this.canvas = canvas;
         
-        // Layout do mapa retrô customizado: 20x15 (ajusta-se à metade esquerda de 640x480)
-        // 1 = Parede Azul, 2 = Parede Rosa/Magenta, 3 = Parede Verde Neon
+        // Custom retro map layout: 20x15 (fits on left half of 640x480)
+        // 1 = Blue/Cyan wall, 2 = Pink/Magenta wall, 3 = Neon Green wall
         int[][] initialGrid = {
             {1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1},
             {1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1},
@@ -233,27 +236,26 @@ public class FpsSimulationDemo implements Demo {
         gc.translate(mapOffsetX, mapOffsetY);
         
         // Draw grid manually to use the custom wall colors
+        gc.setStroke(COLOR_GRID_LINE);
+        gc.setLineWidth(1.0);
         for (int y = 0; y < map.getHeight(); y++) {
             for (int x = 0; x < map.getWidth(); x++) {
                 int cell = map.getCell(x, y);
                 if (cell > 0) {
-                    if (cell == 1) gc.setFill(COLOR_CYAN.darker().darker());
-                    else if (cell == 2) gc.setFill(COLOR_PINK.darker().darker());
-                    else if (cell == 3) gc.setFill(COLOR_GREEN.darker().darker());
+                    if (cell == 1) gc.setFill(COLOR_CYAN_DARK);
+                    else if (cell == 2) gc.setFill(COLOR_PINK_DARK);
+                    else if (cell == 3) gc.setFill(COLOR_GREEN_DARK);
                     gc.fillRect(x * tileSize, y * tileSize, tileSize, tileSize);
                 }
-                gc.setStroke(COLOR_GRID_LINE);
-                gc.setLineWidth(1.0);
                 gc.strokeRect(x * tileSize, y * tileSize, tileSize, tileSize);
             }
         }
 
         // Cast and draw rays on 2D map using cached ray results
-        for (int i = 0; i < numRays; i++) {
+        gc.setStroke(COLOR_RAY);
+        gc.setLineWidth(1.0);
+        for (int i = 0; i < NUM_RAYS; i++) {
             RayResult result = rayResults[i];
-
-            gc.setStroke(COLOR_RAY);
-            gc.setLineWidth(1.0);
             gc.strokeLine(playerX * tileSize, playerY * tileSize, result.hitX() * tileSize, result.hitY() * tileSize);
         }
 
