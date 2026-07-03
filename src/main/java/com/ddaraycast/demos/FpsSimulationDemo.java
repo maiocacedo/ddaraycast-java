@@ -32,6 +32,10 @@ public class FpsSimulationDemo implements Demo {
     private final double fov = Math.PI / 3.0; // 60 degrees Field of View
     private double currentFps = 60.0;
     
+    private final Color[][][] colorCache = new Color[4][2][32]; // [cellType 1..3][hitVertical 0..1][fogLevel 0..31]
+    private String hudText = "";
+    private int frameCounter = 0;
+
     private final Set<KeyCode> activeKeys = new HashSet<>();
     private double lastMouseX = 0;
     private boolean isMousePressed = false;
@@ -92,6 +96,23 @@ public class FpsSimulationDemo implements Demo {
         canvas.setOnMouseDragged(this::handleMouseDragged);
         canvas.setOnMouseReleased(this::handleMouseReleased);
         canvas.focusedProperty().addListener(focusListener);
+
+        // Pre-populate color cache for wall types 1..3
+        Color[] baseColors = { null, COLOR_CYAN, COLOR_PINK, COLOR_GREEN };
+        for (int cellType = 1; cellType <= 3; cellType++) {
+            Color baseColor = baseColors[cellType];
+            for (int hitVert = 0; hitVert <= 1; hitVert++) {
+                double shade = (hitVert == 1) ? 0.75 : 1.0;
+                for (int fogLvl = 0; fogLvl < 32; fogLvl++) {
+                    double fogFactor = fogLvl / 31.0; // 0.0 to 1.0
+                    colorCache[cellType][hitVert][fogLvl] = Color.color(
+                        baseColor.getRed() * shade * fogFactor,
+                        baseColor.getGreen() * shade * fogFactor,
+                        baseColor.getBlue() * shade * fogFactor
+                    );
+                }
+            }
+        }
     }
 
     private void handleKeyPressed(KeyEvent e) { activeKeys.add(e.getCode()); }
@@ -169,6 +190,13 @@ public class FpsSimulationDemo implements Demo {
         }
         if (!isColliding(playerX, newY)) {
             playerY = newY;
+        }
+
+        frameCounter++;
+        if (frameCounter >= 10 || hudText.isEmpty()) {
+            frameCounter = 0;
+            hudText = String.format("FPS: %.0f | POS: %.2f, %.2f | DIR: %.2f rad", 
+                currentFps, playerX, playerY, playerAngle);
         }
     }
     @Override
@@ -259,25 +287,19 @@ public class FpsSimulationDemo implements Demo {
                 drawStart = 0;
             }
 
-            // Base color by block ID
             int cell = map.getCell(result.mapX(), result.mapY());
-            Color baseColor = COLOR_CYAN;
-            if (cell == 2) baseColor = COLOR_PINK;
-            else if (cell == 3) baseColor = COLOR_GREEN;
-
-            // Apply cardinal shading (darken east-west hits)
-            double shade = result.hitVertical() ? 0.75 : 1.0;
-
-            // Apply depth fog (fade to black at max distance 15.0)
+            // Clamp cell type to valid cache indices 1..3 (default to 1 if out of range)
+            int cacheCell = (cell >= 1 && cell <= 3) ? cell : 1;
+            int hitVertIdx = result.hitVertical() ? 1 : 0;
+            
+            // Calculate fog level (0 to 31)
             double maxFogDist = 15.0;
             double fogFactor = Math.max(0.0, 1.0 - (result.distance() / maxFogDist));
+            int fogLvl = (int) Math.round(fogFactor * 31.0);
+            // Clamp fog level to 0..31
+            fogLvl = Math.max(0, Math.min(31, fogLvl));
 
-            // Compute final color
-            Color finalColor = Color.color(
-                baseColor.getRed() * shade * fogFactor,
-                baseColor.getGreen() * shade * fogFactor,
-                baseColor.getBlue() * shade * fogFactor
-            );
+            Color finalColor = colorCache[cacheCell][hitVertIdx][fogLvl];
 
             gc.setFill(finalColor);
             gc.fillRect(halfW + (i * colW), drawStart, colW + 0.5, drawHeight);
@@ -290,7 +312,7 @@ public class FpsSimulationDemo implements Demo {
 
         // Add subtle scanlines and UI overlay
         gc.setFill(COLOR_TEXT);
-        gc.fillText("FPS: " + (int) Math.round(currentFps) + " | POS: " + String.format("%.2f, %.2f", playerX, playerY) + " | DIR: " + String.format("%.2f rad", playerAngle), 660, 30);
+        gc.fillText(hudText, halfW + 20, 30);
     }
 
     @Override
