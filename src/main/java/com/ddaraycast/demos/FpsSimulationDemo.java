@@ -1,11 +1,13 @@
 package com.ddaraycast.demos;
 
 import com.ddaraycast.core.GridMap;
+import javafx.beans.value.ChangeListener;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.canvas.GraphicsContext;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 import javafx.scene.input.MouseEvent;
+import javafx.scene.paint.Color;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -22,7 +24,7 @@ public class FpsSimulationDemo implements Demo {
     private double lastMouseX = 0;
     private boolean isMousePressed = false;
 
-    private final javafx.beans.value.ChangeListener<Boolean> focusListener = (obs, oldVal, newVal) -> {
+    private final ChangeListener<Boolean> focusListener = (obs, oldVal, newVal) -> {
         if (!newVal) {
             activeKeys.clear();
         }
@@ -154,7 +156,119 @@ public class FpsSimulationDemo implements Demo {
             playerY = newY;
         }
     }
-    @Override public void render(GraphicsContext gc) {}
+    @Override
+    public void render(GraphicsContext gc) {
+        double w = canvas.getWidth();
+        double h = canvas.getHeight();
+        double halfW = w / 2.0;
+
+        Color colorCyan = Color.web("#00f0ff");
+        Color colorPink = Color.web("#ff007f");
+        Color colorGreen = Color.web("#00ff66");
+
+        // Draw Split Screen backgrounds
+        gc.setFill(Color.web("#050508"));
+        gc.fillRect(0, 0, w, h);
+
+        // ----------------------------------------------------
+        // LEFT SIDE: 2D Top-down Map
+        // ----------------------------------------------------
+        gc.save();
+        // Center 2D Map vertically (Map is 20x15, so 640x480)
+        double mapOffset = (h - 480.0) / 2.0;
+        gc.translate(0, mapOffset);
+        
+        // Draw grid manually to use the custom wall colors
+        double tileSize = com.ddaraycast.rendering.RendererConfig.TILE_SIZE;
+        for (int y = 0; y < map.getHeight(); y++) {
+            for (int x = 0; x < map.getWidth(); x++) {
+                int cell = map.getCell(x, y);
+                if (cell > 0) {
+                    if (cell == 1) gc.setFill(colorCyan.darker().darker());
+                    else if (cell == 2) gc.setFill(colorPink.darker().darker());
+                    else if (cell == 3) gc.setFill(colorGreen.darker().darker());
+                    gc.fillRect(x * tileSize, y * tileSize, tileSize, tileSize);
+                }
+                gc.setStroke(Color.web("#12121a"));
+                gc.setLineWidth(1.0);
+                gc.strokeRect(x * tileSize, y * tileSize, tileSize, tileSize);
+            }
+        }
+
+        // ----------------------------------------------------
+        // RIGHT SIDE: 3D Projection
+        // ----------------------------------------------------
+        // Draw ceiling (top half of right side)
+        gc.setFill(Color.web("#0c0c16"));
+        gc.fillRect(halfW, 0, halfW, h / 2.0);
+        
+        // Draw floor (bottom half of right side)
+        gc.setFill(Color.web("#06060a"));
+        gc.fillRect(halfW, h / 2.0, halfW, h / 2.0);
+
+        // Cast rays, render slices, and draw rays on 2D map
+        int numRays = 320; // 320 columns for retro pixelated look, 2 pixels wide each
+        double colW = halfW / numRays;
+
+        for (int i = 0; i < numRays; i++) {
+            double rayAngle = playerAngle - (fov / 2.0) + ((double) i / numRays) * fov;
+            com.ddaraycast.core.RayResult result = com.ddaraycast.core.DDAAlgorithm.castRay(map, playerX, playerY, rayAngle);
+
+            // 1. Draw Ray on 2D map (left side)
+            gc.setStroke(Color.web("#ffffff", 0.15));
+            gc.setLineWidth(1.0);
+            gc.strokeLine(playerX * tileSize, playerY * tileSize, result.hitX() * tileSize, result.hitY() * tileSize);
+
+            // 2. Render vertical slice on 3D view (right side)
+            // Correct fish-eye effect
+            double correctedDist = result.distance() * Math.cos(rayAngle - playerAngle);
+            if (correctedDist < 0.1) correctedDist = 0.1; // Prevent division by zero
+
+            // Calculate slice height
+            double wallHeight = (h / correctedDist) * 1.0;
+            double drawStart = (h - wallHeight) / 2.0;
+
+            // Base color by block ID
+            int cell = map.getCell(result.mapX(), result.mapY());
+            Color baseColor = colorCyan;
+            if (cell == 2) baseColor = colorPink;
+            else if (cell == 3) baseColor = colorGreen;
+
+            // Apply cardinal shading (darken east-west hits)
+            double shade = result.hitVertical() ? 0.75 : 1.0;
+
+            // Apply depth fog (fade to black at max distance 15.0)
+            double maxFogDist = 15.0;
+            double fogFactor = Math.max(0.0, 1.0 - (result.distance() / maxFogDist));
+
+            // Compute final color
+            Color finalColor = Color.color(
+                baseColor.getRed() * shade * fogFactor,
+                baseColor.getGreen() * shade * fogFactor,
+                baseColor.getBlue() * shade * fogFactor
+            );
+
+            gc.setFill(finalColor);
+            gc.fillRect(halfW + (i * colW), Math.max(0, drawStart), colW + 0.5, Math.min(h, wallHeight));
+        }
+
+        // Draw player on 2D Map (left side)
+        com.ddaraycast.rendering.EntityRenderer.drawEntity(
+            gc, playerX, playerY, 0.25, 
+            com.ddaraycast.rendering.RendererConfig.COLOR_PLAYER, playerAngle
+        );
+        
+        gc.restore();
+
+        // Draw neon border separating the screens
+        gc.setStroke(Color.web("#c5003c", 0.8));
+        gc.setLineWidth(3);
+        gc.strokeLine(halfW, 0, halfW, h);
+
+        // Add subtle scanlines and UI overlay
+        gc.setFill(Color.web("#ffffff", 0.7));
+        gc.fillText("FPS: 60 | POS: " + String.format("%.2f, %.2f", playerX, playerY) + " | DIR: " + String.format("%.2f rad", playerAngle), 660, 30);
+    }
 
     @Override
     public void cleanup() {
