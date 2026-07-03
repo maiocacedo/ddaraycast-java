@@ -32,7 +32,8 @@ public class SidebarDrawer extends StackPane {
             "Field of View",
             "Lighting & Shadows",
             "Map Editor",
-            "Optics (Reflection/Refraction)"
+            "Optics (Reflection/Refraction)",
+            "FPS Simulation"
         };
         
         java.util.List<Button> buttons = new java.util.ArrayList<>();

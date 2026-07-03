@@ -55,6 +55,8 @@ public class MainView extends HBox {
                 setDemo(new com.ddaraycast.demos.MapEditorDemo());
             } else if ("Optics (Reflection/Refraction)".equals(demoName)) {
                 setDemo(new com.ddaraycast.demos.OpticsDemo());
+            } else if ("FPS Simulation".equals(demoName)) {
+                setDemo(new com.ddaraycast.demos.FpsSimulationDemo());
             }
             
             // Fade In
