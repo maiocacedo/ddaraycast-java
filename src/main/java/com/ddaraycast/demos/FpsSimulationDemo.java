@@ -71,6 +71,11 @@ public class FpsSimulationDemo implements Demo {
         canvas.setOnMousePressed(this::handleMousePressed);
         canvas.setOnMouseDragged(this::handleMouseDragged);
         canvas.setOnMouseReleased(this::handleMouseReleased);
+        canvas.focusedProperty().addListener((obs, oldVal, newVal) -> {
+            if (!newVal) {
+                activeKeys.clear();
+            }
+        });
     }
 
     private void handleKeyPressed(KeyEvent e) { activeKeys.add(e.getCode()); }
@@ -93,7 +98,60 @@ public class FpsSimulationDemo implements Demo {
         isMousePressed = false;
     }
 
-    @Override public void update(double deltaTime) {}
+    private boolean isColliding(double x, double y) {
+        double r = 0.22; // Collision radius
+        return map.isWall((int)(x - r), (int)(y - r)) ||
+               map.isWall((int)(x + r), (int)(y - r)) ||
+               map.isWall((int)(x - r), (int)(y + r)) ||
+               map.isWall((int)(x + r), (int)(y + r));
+    }
+
+    @Override
+    public void update(double deltaTime) {
+        double speed = 4.0 * deltaTime;
+        double rotSpeed = 2.0 * deltaTime;
+
+        // Handle camera rotation keys (A / D)
+        if (activeKeys.contains(KeyCode.A)) {
+            playerAngle -= rotSpeed;
+        }
+        if (activeKeys.contains(KeyCode.D)) {
+            playerAngle += rotSpeed;
+        }
+        // Normalize angle
+        playerAngle = (playerAngle % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2);
+
+        double newX = playerX;
+        double newY = playerY;
+
+        // Forward (W) / Backward (S) relative to angle
+        if (activeKeys.contains(KeyCode.W)) {
+            newX += Math.cos(playerAngle) * speed;
+            newY += Math.sin(playerAngle) * speed;
+        }
+        if (activeKeys.contains(KeyCode.S)) {
+            newX -= Math.cos(playerAngle) * speed;
+            newY -= Math.sin(playerAngle) * speed;
+        }
+
+        // Strafe left (Q) / right (E)
+        if (activeKeys.contains(KeyCode.Q)) {
+            newX += Math.cos(playerAngle - Math.PI / 2.0) * speed;
+            newY += Math.sin(playerAngle - Math.PI / 2.0) * speed;
+        }
+        if (activeKeys.contains(KeyCode.E)) {
+            newX += Math.cos(playerAngle + Math.PI / 2.0) * speed;
+            newY += Math.sin(playerAngle + Math.PI / 2.0) * speed;
+        }
+
+        // Sliding collision check
+        if (!isColliding(newX, playerY)) {
+            playerX = newX;
+        }
+        if (!isColliding(playerX, newY)) {
+            playerY = newY;
+        }
+    }
     @Override public void render(GraphicsContext gc) {}
 
     @Override
