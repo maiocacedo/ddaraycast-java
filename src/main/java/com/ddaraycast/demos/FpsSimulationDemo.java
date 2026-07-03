@@ -22,6 +22,7 @@ public class FpsSimulationDemo implements Demo {
     private static final Color COLOR_BORDER = Color.web("#c5003c");
     private static final Color COLOR_TEXT = Color.web("#ffffff", 0.7);
     private static final Color COLOR_RAY = Color.web("#ffffff", 0.15);
+    private static final int NUM_RAYS = 320;
 
     private Canvas canvas;
     private GridMap map;
@@ -33,7 +34,7 @@ public class FpsSimulationDemo implements Demo {
     private double currentFps = 60.0;
     
     private final Color[][][] colorCache = new Color[4][2][32]; // [cellType 1..3][hitVertical 0..1][fogLevel 0..31]
-    private final com.ddaraycast.core.RayResult[] rayResults = new com.ddaraycast.core.RayResult[320];
+    private final com.ddaraycast.core.RayResult[] rayResults = new com.ddaraycast.core.RayResult[NUM_RAYS];
     private String hudText = "";
     private int frameCounter = 0;
 
@@ -206,7 +207,7 @@ public class FpsSimulationDemo implements Demo {
         double h = canvas.getHeight();
         double halfW = w / 2.0;
 
-        int numRays = 320;
+        int numRays = NUM_RAYS;
         for (int i = 0; i < numRays; i++) {
             double rayAngle = playerAngle - (fov / 2.0) + ((double) i / numRays) * fov;
             rayResults[i] = com.ddaraycast.core.DDAAlgorithm.castRay(map, playerX, playerY, rayAngle);
